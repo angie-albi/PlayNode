@@ -28,15 +28,15 @@ Le funzionalità principali includono:
 
 ## 🏗️ Architettura del Sistema
 
-Il backend è suddiviso in **4 microservizi indipendenti** sviluppati in Java/Spring Boot, supportati da un database relazionale **PostgreSQL** e dal broker **Eclipse Mosquitto** containerizzati su Docker:
+Il backend è suddiviso in **4 microservizi indipendenti** sviluppati in Java/Spring Boot, supportati da un database relazionale **PostgreSQL**, dal broker **Eclipse Mosquitto** e dal **Web Server** per il frontend containerizzati su Docker:
 
 ```mermaid
 flowchart LR
     IoT[Dispositivi IoT / Simulatori<br/>Arduino & Raspberry Pi] -->|MQTT| Broker[(Mosquitto Broker)]
-    Web[Frontend Web & UI Locale] -->|REST API / WS| Auth[Auth Service :8081]
-    Web -->|REST API| Game[Game Service :8080]
-    Web -->|REST API| Stats[Stats Service :8082]
-    Web -->|REST API| Tourn[Tournament Service :8083]
+    Web[Frontend Web & UI Locale<br/>Docker Web Server] -->|REST API / JWT| Auth[Auth Service :8081]
+    Web -->|REST API / JWT| Game[Game Service :8080]
+    Web -->|REST API / JWT| Stats[Stats Service :8082]
+    Web -->|REST API / JWT| Tourn[Tournament Service :8083]
     Broker <--> Game
     Auth & Game & Stats & Tourn --> DB[(PostgreSQL)]
 ```
@@ -55,7 +55,7 @@ flowchart LR
 ```text
 PlayNode/
 ├── 📁 docker/
-│   └── 📄 docker-compose.yml     # Orchestrazione container PostgreSQL e Mosquitto
+│   └── 📄 docker-compose.yml     # Orchestrazione container PostgreSQL, Mosquitto e Web Server
 ├── 📁 auth-service/              # Microservizio autenticazione JWT (Spring Boot)
 ├── 📁 game-service/              # Microservizio logica di gioco & client MQTT (Spring Boot)
 ├── 📁 stats-service/             # Microservizio statistiche e storico (Spring Boot)
@@ -77,7 +77,7 @@ PlayNode/
 
 ### 1. Clona la repository
 ```bash
-git clone https://github.com/angie-albi/PlayNode.git
+git clone [https://github.com/angie-albi/PlayNode.git](https://github.com/angie-albi/PlayNode.git)
 cd PlayNode
 ```
 
@@ -87,8 +87,8 @@ Crea il file `.env` partendo dal template fornito e compila i parametri richiest
 cp .env.example .env
 ```
 
-### 3. Avvia l'infrastruttura Docker (PostgreSQL + Mosquitto)
-Dalla root del progetto, avvia i container di database (`playnode_postgres`) e broker MQTT (`playnode-mosquitto`):
+### 3. Avvia l'infrastruttura Docker
+Dalla root del progetto, avvia i container del database (`playnode_postgres`), del broker MQTT (`playnode-mosquitto`) e del web server frontend (`docker-web-server-1`):
 ```bash
 docker-compose --env-file .env -f docker/docker-compose.yml up -d
 ```
@@ -103,8 +103,26 @@ cd stats-service && ./mvnw spring-boot:run
 cd tournament-service && ./mvnw spring-boot:run
 ```
 
-### 5. Apri il Frontend
-Apri la cartella `frontend/` tramite un server web locale (es. *Live Server* su VS Code o il server integrato di IntelliJ su `http://localhost:63342`) ed effettua il login per accedere a tornei, statistiche e alla vista `frontend/ui-locale/`.
+### 5. Accedi al Frontend
+Una volta avviati sia i container Docker sia i microservizi backend, apri il browser all'indirizzo `http://localhost` (sulla porta esposta dal container `docker-web-server-1` nel file `docker/docker-compose.yml`) ed effettua il login per accedere a tornei, statistiche e alla vista `frontend/ui-locale/`.
+
+> **Nota:** Non aprire il frontend tramite estensioni locali come *Live Server* di VS Code: l'applicazione deve essere servita dal container `docker-web-server-1` affinché il routing e le chiamate `fetch` autenticate verso i microservizi funzionino correttamente.
+
+---
+
+## 🔐 Credenziali di Accesso (Dati di Test)
+
+Il database viene pre-popolato con utenze di test per tutti i ruoli applicativi. La password predefinita è uguale per tutti gli account: **`PlayNode2026!`**
+
+| Ruolo | Username | Email | Password |
+| :--- | :--- | :--- | :--- |
+| 👑 **Admin Piattaforma** | `francesco_admin` | `francesco.dappiano@gmail.com` | `PlayNode2026!` |
+| 🎮 **Admin Gioco** | `riccardo_gameadmin` | `riccardo.accatino@gmail.com` | `PlayNode2026!` |
+| 🏢 **Gestore** | `mario_gestore` | `mario.rossi@gmail.com` | `PlayNode2026!` |
+| 🧑 **Giocatore** | `angie_player` | `angie.albitres@gmail.com` | `PlayNode2026!` |
+| 🧑 **Giocatore** | `lisa_player` | `lisa.bianchi@gmail.com` | `PlayNode2026!` |
+
+*(Nota: i due account **Giocatore** permettono di simulare facilmente sfide e tornei tra più partecipanti).*
 
 ---
 
@@ -112,7 +130,7 @@ Apri la cartella `frontend/` tramite un server web locale (es. *Live Server* su 
 
 Progetto sviluppato in team nell'ambito del percorso universitario in Informatica (UPO):
 
-- **Angie Albitres** 
+- **Angie Albitres**
 - **Riccardo Accatino**
 - **Matteo Lingua**
 - **Francesco Dappiano**
